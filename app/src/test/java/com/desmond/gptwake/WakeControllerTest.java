@@ -76,6 +76,17 @@ public class WakeControllerTest {
     }
 
     @Test
+    public void wakeUsesSystemAssistantAfterMicrophoneHandoff() {
+        listen();
+        controller.onKeyword("wake");
+        assertEquals(WakeController.State.MIC_HANDOFF, controller.state());
+        launcher.verifyNoInteractions();
+        delayed.get(delayed.size() - 1).run();
+        assertEquals(WakeController.State.CHATGPT_LAUNCHING, controller.state());
+        launcher.verify(() -> GptLauncher.launchSystemAssistant(any(), any()), times(1));
+    }
+
+    @Test
     public void editingKeywordDuringVoiceKeepsMicrophoneReleased() {
         listen();
         controller.onKeyword("wake");

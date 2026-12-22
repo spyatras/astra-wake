@@ -39,11 +39,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.desmond.gptwake"
+        applicationId = "com.spyatras.astrawake"
         minSdk = 32
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 1
+        versionName = "1.0.0-astra"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"

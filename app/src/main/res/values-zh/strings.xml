@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPTWake</string>
+    <string name="app_name">Astra Wake</string>
     <string name="tagline">离线唤醒词 · 呼出 ChatGPT 语音</string>
 
     <string name="status_title">状态</string>
@@ -27,7 +27,7 @@
     <string name="permissions_title">权限</string>
     <string name="setup_title">设置</string>
     <string name="setup_incomplete_title">还差几步就能用了</string>
-    <string name="setup_incomplete_body">GPTWake 需要下面这些权限才能在锁屏和熄屏状态下工作。</string>
+    <string name="setup_incomplete_body">Astra Wake 需要下面这些权限才能在锁屏和熄屏状态下工作。</string>
     <string name="action_continue">继续设置</string>
 
     <string name="perm_mic">麦克风</string>
@@ -46,7 +46,7 @@
 
     <string name="events_title">最近事件</string>
     <string name="channel_listening">唤醒词监听</string>
-    <string name="notification_listening">GPTWake 正在监听唤醒词</string>
+    <string name="notification_listening">Astra Wake 正在监听唤醒词</string>
     <string name="privacy_note">唤醒词识别全部在本机完成，不上传任何音频</string>
 
     <!-- 状态文案 -->

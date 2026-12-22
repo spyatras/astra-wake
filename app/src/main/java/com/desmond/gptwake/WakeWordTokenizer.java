@@ -140,6 +140,18 @@ public final class WakeWordTokenizer {
         String p = phrase.trim().replaceAll("\\s+", " ");
         if (p.isEmpty()) return Result.fail(Err.EMPTY, null);
 
+        // Only this Russian phrase is supported via an approximate phone sequence.
+        // This is not a general Russian speech recognition model.
+        if (p.equalsIgnoreCase("Привет, Астра") || p.equalsIgnoreCase("Привет Астра")
+                || p.equalsIgnoreCase("Privet Astra")) {
+            String phones = "P R IH0 V EH1 T AE1 S T R AH0";
+            for (String token : phones.split(" ")) {
+                if (!valid.contains(token)) return Result.fail(Err.UNSUPPORTED_PHONE, token);
+            }
+            return new Result(true, phones, phones, WakeWordStore.DEFAULT_LINE,
+                    Err.NONE, null, 4);
+        }
+
         List<String> tokens = new ArrayList<>();
         List<String> readable = new ArrayList<>();
         int syllables = 0;

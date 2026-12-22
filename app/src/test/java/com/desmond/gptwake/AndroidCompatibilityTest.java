@@ -1,18 +1,13 @@
 package com.desmond.gptwake;
 
 import static org.junit.Assert.*;
-import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Service;
-import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
@@ -31,18 +26,11 @@ public class AndroidCompatibilityTest {
     }
 
     @Test
-    public void exportedAssistantLaunchesOnMinimumAndroidVersion() {
-        Context context = RuntimeEnvironment.getApplication();
-        ComponentName component = new ComponentName(
-                "com.openai.chatgpt", "com.openai.voice.assistant.AssistantActivity");
-        ActivityInfo info = new ActivityInfo();
-        info.packageName = component.getPackageName();
-        info.name = component.getClassName();
-        info.exported = true;
-        shadowOf(context.getPackageManager()).addOrUpdateActivity(info);
-
-        assertTrue(GptLauncher.launchDirect(context));
-        assertEquals(component, shadowOf(RuntimeEnvironment.getApplication())
-                .getNextStartedActivity().getComponent());
+    public void rootRouteRequiresChatGptAsSystemAssistant() {
+        assertTrue(GptLauncher.isChatGptAssistant(
+                "com.openai.chatgpt/com.openai.feature.assistant.impl.AssistantVoiceInteractionService"));
+        assertFalse(GptLauncher.isChatGptAssistant("com.example/.Assistant"));
+        assertFalse(GptLauncher.isChatGptAssistant(null));
+        assertFalse(GptLauncher.isChatGptAssistant("com.openai.chatgpt.evil/.Assistant"));
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPTWake</string>
+    <string name="app_name">Astra Wake</string>
     <string name="tagline">オフラインのウェイクワードで ChatGPT 音声を起動</string>
     <string name="status_title">状態</string>
     <string name="action_start">開始</string>
@@ -39,7 +39,7 @@
     <string name="test_mode_desc">検出を記録し、ChatGPT は起動しません</string>
     <string name="events_title">最近のイベント</string>
     <string name="channel_listening">ウェイクワードの待ち受け</string>
-    <string name="notification_listening">GPTWake がウェイクワードを待ち受け中</string>
+    <string name="notification_listening">Astra Wake がウェイクワードを待ち受け中</string>
     <string name="privacy_note">音声認識はすべてこの端末で行われます。音声はアップロードされません</string>
     <string name="status_listening">待ち受け中</string>
     <string name="status_listening_test">待ち受け中（テストモード）</string>

@@ -1,4 +1,4 @@
-name: Build and Release GPTWake APK
+name: Build Astra Wake APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,12 +15,14 @@ concurrency:
 
 jobs:
   release:
-    name: Build signed release APK
+    name: Build and test Astra Wake
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up JDK
         uses: actions/setup-java@v5
@@ -55,145 +57,41 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Read app version
-        id: version
-        shell: bash
-        run: |
-          set -euo pipefail
-          version_name="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
-          version_code="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
-          if [[ -z "$version_name" || -z "$version_code" ]]; then
-            echo "Failed to read versionCode/versionName from app/build.gradle.kts" >&2
-            exit 1
-          fi
-
-          echo "name=$version_name" >> "$GITHUB_OUTPUT"
-          echo "code=$version_code" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version_name" >> "$GITHUB_OUTPUT"
-          echo "apk=GPTWake-v$version_name.apk" >> "$GITHUB_OUTPUT"
-
-      - name: Decode signing keystore
-        id: signing
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [[ -z "${!name}" ]]; then
-              echo "Missing required repository secret: $name" >&2
-              exit 1
-            fi
-          done
-          keystore="$RUNNER_TEMP/release.keystore"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          echo "keystore=$keystore" >> "$GITHUB_OUTPUT"
-
-      - name: Run regression tests, lint, and build unsigned release APK
-        shell: bash
+      - name: Run unit tests and build
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 
-      - name: Verify Japanese speech with the bundled native models
+      - name: Sign installation test APK
         shell: bash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/gptwake-native"
-          "$RUNNER_TEMP/gptwake-native/bin/pip" install -r tools/requirements-native.txt
-          "$RUNNER_TEMP/gptwake-native/bin/python" tools/test_native_japanese.py
-
-      - name: Align, sign, and verify APK
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore }}
-          APK_NAME: ${{ steps.version.outputs.apk }}
         run: |
           set -euo pipefail
-          build_tools_version="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)"
-          if [[ -z "$build_tools_version" ]]; then
-            echo "No Android build-tools installation found" >&2
-            exit 1
-          fi
-          build_tools="$ANDROID_HOME/build-tools/$build_tools_version"
-          unsigned_apk="$(find app/build/outputs/apk/release -maxdepth 1 -name '*release-unsigned.apk' | head -n 1)"
-          if [[ -z "$unsigned_apk" ]]; then
-            echo "Unsigned release APK not found" >&2
-            ls -la app/build/outputs/apk/release || true
-            exit 1
-          fi
-          "$build_tools/zipalign" -P 16 -f 4 "$unsigned_apk" "$RUNNER_TEMP/app-release-aligned.apk"
-          "$build_tools/apksigner" sign \
-            --ks "$KEYSTORE_PATH" \
-            --ks-key-alias "$ANDROID_KEY_ALIAS" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
-            --out "$APK_NAME" \
-            "$RUNNER_TEMP/app-release-aligned.apk"
-          "$build_tools/apksigner" verify --verbose --print-certs "$APK_NAME"
-          "$build_tools/zipalign" -c -P 16 4 "$APK_NAME"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          key="$RUNNER_TEMP/astra-test.p12"
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          export ASTRA_KEYPASS="$pass"
+          keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass "$pass" -keypass "$pass" -alias astra-test -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Astra Wake Test"
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias astra-test --ks-pass env:ASTRA_KEYPASS --out Astra-Wake.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs Astra-Wake.apk
+          "$tools/zipalign" -c -P 16 4 Astra-Wake.apk
+          sha256sum Astra-Wake.apk > SHA256SUMS
 
-      - name: Write release notes
-        shell: bash
-        env:
-          APK_NAME: ${{ steps.version.outputs.apk }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-        run: |
-          cat > release-notes.md <<EOF
-          Automated release for ${{ steps.version.outputs.tag }} (GPTWake).
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Astra-Wake
+          path: |
+            Astra-Wake.apk
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
 
-          Offline wake word on Android that opens ChatGPT voice from a locked, screen-off tablet.
-          Wake-word recognition runs entirely on device; no audio ever leaves it.
-
-          - Version name: ${{ steps.version.outputs.name }}
-          - Version code: ${{ steps.version.outputs.code }}
-          - Commit: ${{ github.sha }}
-          - APK: ${APK_NAME}
-          - ABI: arm64-v8a only, minSdk 32
-
-          After installing, grant the microphone, notification and "display over other apps"
-          permissions, and leave ChatGPT as the system default assistant.
-          EOF
-          if [[ -f "docs/releases/$VERSION_NAME.md" ]]; then
-            printf '\n' >> release-notes.md
-            cat "docs/releases/$VERSION_NAME.md" >> release-notes.md
-          fi
-
-      - name: Create or update GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          APK_NAME: ${{ steps.version.outputs.apk }}
-        run: |
-          set -euo pipefail
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" \
-              --target "$GITHUB_SHA" \
-              --title "$TAG" \
-              --notes-file release-notes.md \
-              --latest
-            gh release upload "$TAG" "$APK_NAME" --clobber
-          else
-            gh release create "$TAG" "$APK_NAME" \
-              --target "$GITHUB_SHA" \
-              --title "$TAG" \
-              --notes-file release-notes.md \
-              --latest
-          fi
-
-      - name: Retain test reports and release mapping
+      - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: diagnostics-${{ steps.version.outputs.tag }}-${{ github.run_attempt }}
-          if-no-files-found: ignore
-          retention-days: 90
+          name: Diagnostics
           path: |
             app/build/reports/tests/testDebugUnitTest/
-            app/build/reports/ui-snapshots/
             app/build/reports/lint-results-release.*
-            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore

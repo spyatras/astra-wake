@@ -51,6 +51,15 @@ public final class KwsEngine {
         return spotter != null || japanese != null;
     }
 
+    public boolean usesJapanese() {
+        return japanese != null;
+    }
+
+    // Drop old recognition context after a long quiet interval.
+    public synchronized void resetAfterSilence() {
+        if (spotter != null && stream != null) newStream();
+    }
+
     public synchronized void configure(WakeWordStore.Selection selection) {
         this.selection = selection;
         customKeywordLine = selection.keywordLine;

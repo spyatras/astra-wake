@@ -21,8 +21,7 @@ public final class WakeController implements AudioProbe.WakeListener, AudioState
 
     private static final long HANDOFF_CAPTURE_GONE_TIMEOUT_MS = 500;
     private static final long HANDOFF_DRAIN_MS = 250;
-    private static final long VOICE_CONFIRM_MS = 5000;
-    private static final long DEEPLINK_CONFIRM_MS = 7000;
+    private static final long VOICE_CONFIRM_MS = 12000;
     private static final long VOICE_END_DEBOUNCE_MS = 1500;
     private static final long REACQUIRE_CONFIRM_MS = 3000;
 
@@ -38,7 +37,6 @@ public final class WakeController implements AudioProbe.WakeListener, AudioState
 
     private volatile State state = State.STOPPED;
     private long launchStartedAt;
-    private boolean deeplinkTried;
     private long voiceEndCandidateSince;
     private long lastAcceptedHitMs;
     private volatile long rawHits;
@@ -308,9 +306,9 @@ public final class WakeController implements AudioProbe.WakeListener, AudioState
         }
         set(State.CHATGPT_LAUNCHING);
         launchStartedAt = SystemClock.elapsedRealtime();
-        deeplinkTried = false;
-        L.i("CHATGPT_LAUNCH_ATTEMPT route=AssistantActivity");
-        GptLauncher.launchDirect(ctx);
+        L.i("CHATGPT_LAUNCH_ATTEMPT route=system-assistant");
+        GptLauncher.launchSystemAssistant(ctx,
+                () -> !stopped.get() && state == State.CHATGPT_LAUNCHING);
         later(this::checkVoiceConfirm, VOICE_CONFIRM_MS);
     }
 
@@ -318,15 +316,6 @@ public final class WakeController implements AudioProbe.WakeListener, AudioState
         if (state != State.CHATGPT_LAUNCHING) return;
         if (AudioStateMonitor.isVoiceConfirmed()) {
             confirmVoice();
-            return;
-        }
-        if (!deeplinkTried) {
-            deeplinkTried = true;
-            L.i("VOICE_CONFIRM_TIMEOUT after=" + (SystemClock.elapsedRealtime() - launchStartedAt)
-                    + "ms, falling back once");
-            L.i("CHATGPT_LAUNCH_ATTEMPT route=deeplink");
-            GptLauncher.launchDeeplink(ctx);
-            later(this::checkVoiceConfirm, DEEPLINK_CONFIRM_MS);
             return;
         }
         L.i("VOICE_CONFIRM_TIMEOUT final, giving up and restoring KWS");

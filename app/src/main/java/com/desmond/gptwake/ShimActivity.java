@@ -53,8 +53,9 @@ public class ShimActivity extends Activity {
 
         String action = getIntent().getStringExtra(EXTRA_ACTION);
         if ("launch".equals(action)) {
-            L.i("SHIM_LAUNCH_RESULT=" + GptLauncher.launch(this));
-            done(800);
+            // Obsolete launch path: all wake launches go through WakeController after mic release.
+            L.i("SHIM_LEGACY_LAUNCH_IGNORED");
+            done(0);
             return;
         }
 

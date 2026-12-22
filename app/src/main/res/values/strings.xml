@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPTWake</string>
+    <string name="app_name">Astra Wake</string>
     <string name="tagline">Offline wake word · opens ChatGPT voice</string>
 
     <string name="status_title">Status</string>
@@ -8,7 +8,7 @@
     <string name="action_stop">Stop</string>
 
     <string name="wake_word_title">Wake word</string>
-    <string name="wake_word_hint">Use a different wake word (Chinese or English)</string>
+    <string name="wake_word_hint">Use Привет, Астра or another wake word (Chinese or English)</string>
     <string name="wake_language">Wake word language</string>
     <string name="language_chinese_english">Chinese / English</string>
     <string name="language_japanese">Japanese</string>
@@ -27,7 +27,7 @@
     <string name="permissions_title">Permissions</string>
     <string name="setup_title">Setup</string>
     <string name="setup_incomplete_title">A few more steps to go</string>
-    <string name="setup_incomplete_body">GPTWake needs the permissions below to work on the lock screen and with the screen off.</string>
+    <string name="setup_incomplete_body">Astra Wake needs the permissions below to work on the lock screen and with the screen off.</string>
     <string name="action_continue">Continue setup</string>
 
     <string name="perm_mic">Microphone</string>
@@ -46,7 +46,7 @@
 
     <string name="events_title">Recent events</string>
     <string name="channel_listening">Wake word listening</string>
-    <string name="notification_listening">GPTWake is listening for the wake word</string>
+    <string name="notification_listening">Astra Wake is listening for the wake word</string>
     <string name="privacy_note">Wake word detection runs entirely on this device; no audio is uploaded</string>
 
     <!-- Status labels -->
