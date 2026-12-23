@@ -216,6 +216,7 @@ public final class WakeWordTokenizer {
     }
 
     public Result convert(String phrase, WakeLanguage language, String japaneseReading) {
+        if (language == WakeLanguage.RUSSIAN) return convertRussian(phrase);
         if (language != WakeLanguage.JAPANESE) return convert(phrase);
         String p = JapaneseText.normalizeInput(phrase);
         if (p.isEmpty()) return Result.fail(Err.EMPTY, null);
@@ -240,6 +241,15 @@ public final class WakeWordTokenizer {
         }
         return new Result(true, "", reading, "",
                 mora < 4 ? Err.JAPANESE_TOO_SHORT : Err.NONE, null, mora);
+    }
+
+    public static Result convertRussian(String phrase) {
+        if (phrase == null || phrase.trim().isEmpty()) return Result.fail(Err.EMPTY, null);
+        if (phrase.length() > 100) return Result.fail(Err.TOO_LONG, null);
+        if (!RussianText.valid(phrase)) return Result.fail(Err.UNSUPPORTED_CHAR, phrase);
+        int n = RussianText.syllables(phrase);
+        return new Result(true, "", RussianText.normalize(phrase), "",
+                n < 3 ? Err.TOO_SHORT : Err.NONE, null, n);
     }
 
     /** Rough syllable estimate, used by the UI to warn about over-short phrases. */

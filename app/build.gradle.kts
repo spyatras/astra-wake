@@ -18,7 +18,7 @@ abstract class PrepareJapaneseModels : DefaultTask() {
     fun prepare() {
         execOperations.exec {
             commandLine("bash", fetchScript.get().asFile.absolutePath,
-                outputDirectory.get().dir("ja").asFile.absolutePath)
+                outputDirectory.get().dir(if (name == "prepareRussianModels") "ru" else "ja").asFile.absolutePath)
         }
     }
 }
@@ -29,6 +29,14 @@ val prepareJapaneseModels by tasks.registering(PrepareJapaneseModels::class) {
     fetchScript.set(rootProject.layout.projectDirectory.file("tools/fetch-japanese-deps.sh"))
     checksums.set(layout.projectDirectory.file("src/main/assets/ja/SHA256SUMS"))
     outputDirectory.set(layout.buildDirectory.dir("generated/japaneseAssets"))
+}
+
+val prepareRussianModels by tasks.registering(PrepareJapaneseModels::class) {
+    group = "build setup"
+    description = "Fetch and verify the pinned offline Russian recognition model"
+    fetchScript.set(rootProject.layout.projectDirectory.file("tools/fetch-russian-deps.sh"))
+    checksums.set(layout.projectDirectory.file("src/main/assets/ru/SHA256SUMS"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/russianAssets"))
 }
 
 android {
@@ -42,8 +50,8 @@ android {
         applicationId = "com.spyatras.astrawake"
         minSdk = 32
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2-astra"
+        versionCode = 4
+        versionName = "1.1.0-astra"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"
@@ -107,6 +115,8 @@ android {
 
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(prepareJapaneseModels,
+        PrepareJapaneseModels::outputDirectory)
+    variant.sources.assets?.addGeneratedSourceDirectory(prepareRussianModels,
         PrepareJapaneseModels::outputDirectory)
 }
 

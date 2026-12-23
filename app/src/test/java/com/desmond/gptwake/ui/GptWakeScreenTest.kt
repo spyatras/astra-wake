@@ -76,45 +76,30 @@ class GptWakeScreenTest {
     }
 
     @Test
-    fun japanesePhraseCanBeAppliedAndResetWithCorrectRecognitionControls() {
+    fun russianPhraseCanBeAppliedAndReset() {
         val context = RuntimeEnvironment.getApplication()
-        val tokenizer = WakeWordTokenizer().also { it.load(context.assets) }
-        showScreen(tokenizer = tokenizer)
-        compose.onNodeWithTag("wakeLanguage-ja").performScrollTo().performClick()
+        showScreen()
+        compose.onNodeWithText("Russian (offline)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Apply").assertIsNotEnabled()
-        compose.onNodeWithTag("wakePhraseInput").performScrollTo().performTextInput("東京")
-        compose.onNodeWithTag("wakeReadingInput").performScrollTo().performTextInput("とうきょう")
+        compose.onNodeWithTag("wakePhraseInput").performScrollTo().performTextInput("Астра, красотка")
         compose.onNodeWithText("Apply").performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals(WakeLanguage.JAPANESE, WakeWordStore.language(context))
-            assertEquals("東京", WakeWordStore.phrase(context))
-            assertEquals("とうきょう", WakeWordStore.read(context).japaneseReading)
-        }
-        compose.onNodeWithText("Japanese phrase matching").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("japaneseExample").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals("東京", WakeWordStore.phrase(context)) }
-        compose.onNodeWithText("Apply").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals("もしもし", WakeWordStore.phrase(context))
-            assertEquals("もしもし", WakeWordStore.read(context).japaneseReading)
+            assertEquals(WakeLanguage.RUSSIAN, WakeWordStore.language(context))
+            assertEquals("Астра, красотка", WakeWordStore.phrase(context))
         }
         compose.onNodeWithText("Reset to default").performScrollTo().performClick()
-        compose.onNodeWithTag("wakeLanguage-zh-en").assertIsSelected()
-        compose.onNodeWithText("Sensitivity").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { assertEquals(WakeLanguage.ZH_EN, WakeWordStore.language(context)) }
+        compose.runOnIdle {
+            assertEquals(WakeLanguage.RUSSIAN, WakeWordStore.language(context))
+            assertEquals("Астра", WakeWordStore.phrase(context))
+        }
     }
 
     @Test
-    @Config(qualifiers = "ja-rJP-w360dp-h740dp-mdpi")
-    fun japaneseLayoutWithLargeTextCanReachTheFooter() {
-        RuntimeEnvironment.getApplication().createDeviceProtectedStorageContext()
-            .getSharedPreferences("wakeword", 0).edit()
-            .putString("language", "ja").putString("phrase", "おはようございます")
-            .putString("japanese_reading", "おはようございます").commit()
+    @Config(qualifiers = "ru-rRU-w360dp-h740dp-mdpi")
+    fun russianLayoutWithLargeTextCanReachTheFooter() {
         showScreen(fontScale = 2f)
-        compose.onNodeWithTag("wakeLanguage-ja").performScrollTo().assertIsSelected()
-        snapshot("japanese-large-text")
-        compose.onNodeWithText("音声認識はすべてこの端末で行われます。音声はアップロードされません")
+        snapshot("russian-large-text")
+        compose.onNodeWithText("Распознавание происходит на устройстве. Звук не отправляется в интернет.")
             .performScrollTo().assertIsDisplayed()
     }
 

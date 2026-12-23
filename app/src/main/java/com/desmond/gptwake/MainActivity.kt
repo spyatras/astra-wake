@@ -68,14 +68,7 @@ class MainActivity : ComponentActivity() {
                 val permissions: Permissions =
                     remember(permissionRevision, polled) { readPermissions(context) }
 
-                // Load the phoneme and Japanese reading dictionaries off the main thread.
-                val tokenizer by produceState<WakeWordTokenizer?>(null) {
-                    value = withContext(Dispatchers.IO) {
-                        runCatching {
-                            WakeWordTokenizer().also { it.load(assets) }
-                        }.onFailure { L.e("TOKENIZER_LOAD_FAIL", it) }.getOrNull()
-                    }
-                }
+                val tokenizer: WakeWordTokenizer? = null // Russian validation needs no legacy dictionary.
 
                 val changed = stringResource(R.string.msg_wake_word_changed)
                 val wasReset = stringResource(R.string.msg_wake_word_reset)

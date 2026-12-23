@@ -5,6 +5,7 @@
   English device could not get the Chinese UI without changing the whole tablet.
 -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="ru" />
     <locale android:name="en" />
     <locale android:name="zh" />
     <locale android:name="ja" />

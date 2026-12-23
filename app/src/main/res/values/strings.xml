@@ -87,4 +87,8 @@
     <!-- Notification -->
     <string name="action_stop_listening">Stop listening</string>
     <string name="notification_channel_desc">Shows whether wake word listening is running</string>
+    <string name="russian_language">Russian (offline)</string>
+    <string name="russian_phrase_hint">Wake phrase in Russian</string>
+    <string name="russian_phrase_help">Choose any Russian phrase, e.g. «Астра, привет». Say it on its own and pause briefly. Longer phrases usually reduce false wakes.</string>
+    <string name="russian_too_long">Use up to 100 characters</string>
 </resources>

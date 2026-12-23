@@ -164,7 +164,6 @@ private fun ScreenBody(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 WakeWordCard(tokenizer, selection, applyWord, resetWord)
-                SensitivityCard(onRestartListening, selection.language, Modifier.weight(1f))
             }
             Column(
                 Modifier.weight(1f).fillMaxHeight(),
@@ -176,7 +175,6 @@ private fun ScreenBody(
         }
     } else {
         WakeWordCard(tokenizer, selection, applyWord, resetWord)
-        SensitivityCard(onRestartListening, selection.language)
         PermissionsCard(permissions, onRunStep)
         TestModeCard()
     }
@@ -345,114 +343,46 @@ private fun WakeWordCard(
 ) {
     val context = LocalContext.current
     var typed by rememberSaveable { mutableStateOf("") }
-    var languageId by rememberSaveable { mutableStateOf(current.language.id) }
-    var reading by rememberSaveable { mutableStateOf("") }
-    val language = WakeLanguage.fromId(languageId)
-    val japanese = language == WakeLanguage.JAPANESE
-    val result = remember(typed, reading, language, tokenizer) {
-        if (typed.isBlank()) null else tokenizer?.convert(typed, language, reading)
+    val language = WakeLanguage.RUSSIAN
+    val result = remember(typed) {
+        if (typed.isBlank()) null else WakeWordTokenizer.convertRussian(typed)
     }
 
     SectionCard(stringResource(R.string.wake_word_title)) {
-        Text(
-            current.phrase,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            if (current.language == WakeLanguage.JAPANESE) current.japaneseReading
-            else current.keywordLine.substringBefore(" @"),
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Text(stringResource(R.string.wake_language), modifier = Modifier.padding(top = 16.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in WakeLanguage.values()) {
-                FilterChip(
-                    selected = language == option,
-                    onClick = { languageId = option.id },
-                    label = {
-                        Text(stringResource(if (option == WakeLanguage.JAPANESE)
-                            R.string.language_japanese else R.string.language_chinese_english))
-                    },
-                    modifier = Modifier.testTag("wakeLanguage-${option.id}"),
-                )
-            }
-        }
-
+        Text(current.phrase, style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.russian_language), modifier = Modifier.padding(top = 8.dp))
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },
-            label = { Text(stringResource(if (japanese) R.string.wake_word_hint_japanese
-                else R.string.wake_word_hint)) },
+            label = { Text(stringResource(R.string.russian_phrase_hint)) },
             singleLine = true,
             isError = result != null && !result.ok,
             shape = MaterialTheme.shapes.large,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).testTag("wakePhraseInput"),
         )
-
-        if (japanese) {
-            TextButton(
-                onClick = { typed = "もしもし"; reading = "" },
-                modifier = Modifier.testTag("japaneseExample"),
-            ) { Text(stringResource(R.string.japanese_example)) }
-            OutlinedTextField(
-                value = reading,
-                onValueChange = { reading = it },
-                label = { Text(stringResource(R.string.japanese_reading_hint)) },
-                supportingText = { Text(stringResource(R.string.japanese_reading_help)) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("wakeReadingInput"),
-            )
-            Hint(stringResource(R.string.japanese_wake_help))
-        }
-
         val message = result?.messageOrNull()
-        when {
-            tokenizer == null && typed.isNotBlank() -> Hint(stringResource(R.string.msg_dict_loading))
-            message != null -> Text(
-                message,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (result.ok) MaterialTheme.colorScheme.tertiary
-                else MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-
-            result != null && result.ok -> Text(
-                // For English the readable form and the model tokens are the same CMU string.
-                if (result.tokens.isEmpty()) result.readable
-                else if (result.readable == result.tokens) result.tokens
-                else result.readable + "\n" + result.tokens,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+        if (message != null) {
+            Text(message, style = MaterialTheme.typography.bodySmall,
+                color = if (result?.ok == true) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp))
         }
-
+        Hint(stringResource(R.string.russian_phrase_help))
         Row(
             Modifier.fillMaxWidth().padding(top = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
-            TextButton({
-                typed = ""
-                reading = ""
-                languageId = WakeLanguage.ZH_EN.id
-                onReset()
-            }) { Text(stringResource(R.string.action_reset)) }
-
+            TextButton({ typed = ""; onReset() }) {
+                Text(stringResource(R.string.action_reset))
+            }
             Button(
                 onClick = {
                     val r = result ?: return@Button
-                    val phrase = if (japanese) JapaneseText.normalizeInput(typed) else typed.trim()
+                    val phrase = typed.trim()
                     WakeWordStore.save(context, phrase, language, r)
                     onApplied(phrase)
                     typed = ""
-                    reading = ""
                 },
                 enabled = result != null && result.ok,
             ) { Text(stringResource(R.string.action_apply)) }
@@ -488,7 +418,7 @@ private fun WakeWordTokenizer.Result.messageOrNull(): String? = when (err) {
         stringResource(R.string.err_unsupported_phone, errArg.orEmpty())
 
     WakeWordTokenizer.Err.TOO_SHORT -> stringResource(R.string.warn_too_short, errCount)
-    WakeWordTokenizer.Err.TOO_LONG -> stringResource(R.string.err_too_long)
+    WakeWordTokenizer.Err.TOO_LONG -> stringResource(R.string.russian_too_long)
     WakeWordTokenizer.Err.JAPANESE_LANGUAGE_REQUIRED -> stringResource(R.string.err_select_japanese)
     WakeWordTokenizer.Err.JAPANESE_READING_REQUIRED -> stringResource(R.string.err_japanese_reading_required)
     WakeWordTokenizer.Err.INVALID_JAPANESE_READING -> stringResource(R.string.err_japanese_reading)
@@ -503,6 +433,7 @@ private fun SensitivityCard(
     language: WakeLanguage,
     modifier: Modifier = Modifier,
 ) {
+    if (language == WakeLanguage.RUSSIAN) return
     if (language == WakeLanguage.JAPANESE) {
         SectionCard(stringResource(R.string.japanese_matching_title), modifier = modifier) {
             Hint(stringResource(R.string.japanese_wake_help))

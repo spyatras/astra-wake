@@ -1,0 +1,2 @@
+Russian speech recognition: sherpa-onnx-small-zipformer-ru-2024-09-18, exported from alphacep/vosk-model-small-ru. Source: https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html
+Silero VAD: MIT. See the upstream projects for licensing and attribution.

@@ -8,6 +8,7 @@ import java.util.Map;
 public final class WakeWordStore {
 
     public static final String DEFAULT_PHRASE = "Astra";
+    public static final String DEFAULT_RUSSIAN_PHRASE = "Астра";
     /** Baseline English keyword, already used in the original app on this device. */
     public static final String DEFAULT_LINE = "AE1 S T R AH0 @Astra";
     public static final String RUSSIAN_LINE = "P R IH0 V EH1 T AE1 S T R AH0 @Privet_Astra";
@@ -34,7 +35,13 @@ public final class WakeWordStore {
 
     public static Selection read(Context c) {
         Map<String, ?> values = sp(c).getAll();
-        return new Selection(WakeLanguage.fromId(string(values, "language", "zh-en")),
+        String language = string(values, "language", "ru");
+        if ("ru".equals(language) || "zh-en".equals(language)) {
+            String phrase = string(values, "phrase", DEFAULT_RUSSIAN_PHRASE);
+            if (!RussianText.valid(phrase)) phrase = DEFAULT_RUSSIAN_PHRASE;
+            return new Selection(WakeLanguage.RUSSIAN, phrase, "", "");
+        }
+        return new Selection(WakeLanguage.fromId(language),
                 string(values, "phrase", DEFAULT_PHRASE), string(values, "line", DEFAULT_LINE),
                 string(values, "japanese_reading", ""));
     }
@@ -49,11 +56,11 @@ public final class WakeWordStore {
     }
 
     public static String phrase(Context c) {
-        return sp(c).getString("phrase", DEFAULT_PHRASE);
+        return read(c).phrase;
     }
 
     public static String keywordLine(Context c) {
-        return sp(c).getString("line", DEFAULT_LINE);
+        return read(c).keywordLine;
     }
 
     public static void save(Context c, String phrase, String line) {
@@ -65,6 +72,12 @@ public final class WakeWordStore {
     public static void save(Context c, String phrase, WakeLanguage language,
                             WakeWordTokenizer.Result result) {
         if (!result.ok) throw new IllegalArgumentException("Cannot save an invalid wake phrase");
+        if (language == WakeLanguage.RUSSIAN) {
+            sp(c).edit().putString("phrase", phrase.trim()).putString("language", language.id)
+                    .remove("line").remove("japanese_reading").commit();
+            L.i("WAKEWORD_SAVED language=ru phrase=" + phrase);
+            return;
+        }
         if (language == WakeLanguage.ZH_EN) {
             save(c, phrase, result.keywordLine);
             return;

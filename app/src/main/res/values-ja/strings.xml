@@ -72,4 +72,8 @@
     <string name="warn_too_short">約%1$d音節しかありません。短い語句は誤検出しやすいため、4〜6音節がおすすめです。</string>
     <string name="action_stop_listening">待ち受けを停止</string>
     <string name="notification_channel_desc">ウェイクワードの待ち受け状態を表示します</string>
+    <string name="russian_language">Russian (offline)</string>
+    <string name="russian_phrase_hint">Wake phrase in Russian</string>
+    <string name="russian_phrase_help">Choose any Russian phrase, e.g. «Астра, привет». Say it on its own and pause briefly.</string>
+    <string name="russian_too_long">Use up to 100 characters</string>
 </resources>
