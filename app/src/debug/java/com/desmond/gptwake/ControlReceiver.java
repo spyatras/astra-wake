@@ -4,8 +4,6 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Handler;
-import android.os.Looper;
 
 /** adb-drivable control surface so the probe can be scripted without UI taps. */
 public class ControlReceiver extends BroadcastReceiver {
@@ -19,18 +17,11 @@ public class ControlReceiver extends BroadcastReceiver {
         AudioStateMonitor.install(app);
 
         switch (cmd) {
-            case "arm": {
-                int delay = intent.getIntExtra("delay", 30);
-                L.i("ARMED delay=" + delay + "s");
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    L.i("LAUNCH_ATTEMPT");
-                    boolean ok = GptLauncher.launch(app);
-                    L.i("LAUNCH_RESULT=" + ok);
-                }, delay * 1000L);
-                break;
-            }
+            // Legacy debug launch commands must not call the removed text-chat route
+            // or allow arbitrary broadcasts to directly invoke a privileged assistant.
+            case "arm":
             case "launch":
-                L.i("LAUNCH_RESULT=" + GptLauncher.launch(app));
+                L.i("CTRL_LEGACY_LAUNCH_DISABLED; use the normal wake-word path");
                 break;
             case "mode":
                 Prefs.setMode(app, intent.getStringExtra("value"));
