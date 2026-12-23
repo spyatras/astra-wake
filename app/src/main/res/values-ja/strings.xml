@@ -76,4 +76,5 @@
     <string name="russian_phrase_hint">Wake phrase in Russian</string>
     <string name="russian_phrase_help">Choose any Russian phrase, e.g. «Астра, привет». Say it on its own and pause briefly.</string>
     <string name="russian_too_long">Use up to 100 characters</string>
+    <string name="russian_sensitivity_help">数値が小さいほど静かな音声を検出しやすくなります。起動フレーズは完全に一致する必要があります。</string>
 </resources>

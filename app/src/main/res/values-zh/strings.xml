@@ -91,4 +91,5 @@
     <string name="russian_phrase_hint">Wake phrase in Russian</string>
     <string name="russian_phrase_help">Choose any Russian phrase, e.g. «Астра, привет». Say it on its own and pause briefly.</string>
     <string name="russian_too_long">Use up to 100 characters</string>
+    <string name="russian_sensitivity_help">数值越低，越容易检测到轻声讲话；数值越高则越严格。唤醒短语仍须完整匹配。</string>
 </resources>

@@ -9,6 +9,9 @@ public final class WakeWordStore {
 
     public static final String DEFAULT_PHRASE = "Astra";
     public static final String DEFAULT_RUSSIAN_PHRASE = "Астра";
+    public static final float DEFAULT_RUSSIAN_THRESHOLD = 0.50f;
+    public static final float MIN_RUSSIAN_THRESHOLD = 0.20f;
+    public static final float MAX_RUSSIAN_THRESHOLD = 0.80f;
     /** Baseline English keyword, already used in the original app on this device. */
     public static final String DEFAULT_LINE = "AE1 S T R AH0 @Astra";
     public static final String RUSSIAN_LINE = "P R IH0 V EH1 T AE1 S T R AH0 @Privet_Astra";
@@ -24,12 +27,19 @@ public final class WakeWordStore {
         public final String phrase;
         public final String keywordLine;
         public final String japaneseReading;
+        public final float russianThreshold;
 
         Selection(WakeLanguage language, String phrase, String keywordLine, String japaneseReading) {
+            this(language, phrase, keywordLine, japaneseReading, DEFAULT_RUSSIAN_THRESHOLD);
+        }
+
+        Selection(WakeLanguage language, String phrase, String keywordLine, String japaneseReading,
+                  float russianThreshold) {
             this.language = language;
             this.phrase = phrase;
             this.keywordLine = keywordLine;
             this.japaneseReading = japaneseReading;
+            this.russianThreshold = russianThreshold;
         }
     }
 
@@ -40,7 +50,7 @@ public final class WakeWordStore {
         if ("ru".equals(language) || ("zh-en".equals(language)
                 && (DEFAULT_PHRASE.equalsIgnoreCase(stored) || RussianText.valid(stored)))) {
             String phrase = RussianText.valid(stored) ? stored : DEFAULT_RUSSIAN_PHRASE;
-            return new Selection(WakeLanguage.RUSSIAN, phrase, "", "");
+            return new Selection(WakeLanguage.RUSSIAN, phrase, "", "", russianThreshold(values));
         }
         return new Selection(WakeLanguage.fromId(language),
                 string(values, "phrase", DEFAULT_PHRASE), string(values, "line", DEFAULT_LINE),
@@ -106,6 +116,26 @@ public final class WakeWordStore {
             throw new IllegalArgumentException("Threshold must be between 0 and 1");
         }
         sp(c).edit().putFloat("threshold", value).apply();
+    }
+
+    private static boolean validRussianThreshold(float value) {
+        return Float.isFinite(value) && value >= MIN_RUSSIAN_THRESHOLD && value <= MAX_RUSSIAN_THRESHOLD;
+    }
+
+    private static float russianThreshold(Map<String, ?> values) {
+        Object raw = values.get("russian_speech_threshold");
+        if (!(raw instanceof Float)) return DEFAULT_RUSSIAN_THRESHOLD;
+        float value = (Float) raw;
+        return validRussianThreshold(value) ? value : DEFAULT_RUSSIAN_THRESHOLD;
+    }
+
+    public static float russianThreshold(Context c) {
+        return russianThreshold(sp(c).getAll());
+    }
+
+    public static void saveRussianThreshold(Context c, float value) {
+        if (!validRussianThreshold(value)) throw new IllegalArgumentException("Invalid Russian speech threshold");
+        sp(c).edit().putFloat("russian_speech_threshold", value).apply();
     }
 
     private WakeWordStore() {

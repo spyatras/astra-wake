@@ -76,4 +76,5 @@
     <string name="russian_phrase_hint">Например, Астра, привет</string>
     <string name="russian_phrase_help">Произнесите выбранную фразу целиком, затем сделайте короткую паузу. Более длинная фраза уменьшит ложные вызовы.</string>
     <string name="russian_too_long">Не более 100 символов</string>
+    <string name="russian_sensitivity_help">Меньше — чувствительнее к тихой или нечёткой речи; больше — строже. Фраза пробуждения должна совпасть целиком. Изменение возобновляет прослушивание.</string>
 </resources>

@@ -24,7 +24,8 @@ final class RussianWakeEngine {
     static final int SAMPLE_RATE = 16000;
     static final int WINDOW = 512;
     static final float MAX_SPEECH_SECONDS = 8f;
-    private final Vad vad;
+    private Vad vad;
+    private float vadThreshold;
     private final OfflineRecognizer recognizer;
     private final ExecutorService worker;
     private final float[] window = new float[WINDOW];
@@ -37,7 +38,7 @@ final class RussianWakeEngine {
         private boolean active;
     private boolean closed;
 
-    static RussianWakeEngine load(AssetManager assets) throws Exception {
+    static RussianWakeEngine load(AssetManager assets, float threshold) throws Exception {
         // Check files before entering JNI: invalid native model configurations can abort.
         for (String name : new String[]{"encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx",
                 "tokens.txt", "silero_vad.onnx"}) {
@@ -59,26 +60,44 @@ final class RussianWakeEngine {
         OfflineRecognizer recognizer = new OfflineRecognizer(assets, config);
         boolean ready = false;
         try {
-            SileroVadModelConfig silero = new SileroVadModelConfig();
-            silero.setModel(DIR + "/silero_vad.onnx");
-            silero.setThreshold(0.5f);
-            silero.setMinSilenceDuration(0.35f);
-            silero.setMinSpeechDuration(0.25f);
-            silero.setMaxSpeechDuration(MAX_SPEECH_SECONDS);
-            silero.setWindowSize(WINDOW);
-            VadModelConfig vadConfig = new VadModelConfig();
-            vadConfig.setSileroVadModelConfig(silero);
-            vadConfig.setSampleRate(SAMPLE_RATE);
-            vadConfig.setNumThreads(1);
-            Vad vad = new Vad(assets, vadConfig);
+            Vad vad = createVad(assets, threshold);
             RussianWakeEngine engine = new RussianWakeEngine(vad, recognizer,
                     Executors.newSingleThreadExecutor(r -> new Thread(r, "russian-asr")));
+            engine.vadThreshold = threshold;
             ready = true;
-            L.i("RU_MODEL_READY model=small-zipformer-ru-2024-09-18");
+            L.i("RU_MODEL_READY model=small-zipformer-ru-2024-09-18 vadThreshold=" + threshold);
             return engine;
         } finally {
             if (!ready) recognizer.release();
         }
+    }
+
+    private static Vad createVad(AssetManager assets, float threshold) {
+        SileroVadModelConfig silero = new SileroVadModelConfig();
+        silero.setModel(DIR + "/silero_vad.onnx");
+        silero.setThreshold(threshold);
+        silero.setMinSilenceDuration(0.35f);
+        silero.setMinSpeechDuration(0.25f);
+        silero.setMaxSpeechDuration(MAX_SPEECH_SECONDS);
+        silero.setWindowSize(WINDOW);
+        VadModelConfig vadConfig = new VadModelConfig();
+        vadConfig.setSileroVadModelConfig(silero);
+        vadConfig.setSampleRate(SAMPLE_RATE);
+        vadConfig.setNumThreads(1);
+        return new Vad(assets, vadConfig);
+    }
+
+    /** Called under the KwsEngine lock. Keep the ASR model resident on slider changes. */
+    void updateThreshold(AssetManager assets, float threshold) {
+        if (Float.compare(vadThreshold, threshold) == 0) return;
+        if (closed) throw new IllegalStateException("Russian engine is closed");
+        Vad replacement = createVad(assets, threshold);
+        releaseStream();
+        Vad old = vad;
+        vad = replacement;
+        vadThreshold = threshold;
+        old.release();
+        L.i("RU_VAD_THRESHOLD=" + threshold);
     }
 
     RussianWakeEngine(Vad vad, OfflineRecognizer recognizer, ExecutorService worker) {

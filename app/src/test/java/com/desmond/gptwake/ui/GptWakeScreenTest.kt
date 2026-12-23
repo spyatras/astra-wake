@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.desmond.gptwake.WakeLanguage
@@ -73,6 +75,16 @@ class GptWakeScreenTest {
         showScreen(events = List(40) { "Event $it: " + "long recording details ".repeat(10) })
         compose.onNodeWithText("Recent events").performScrollTo().assertIsDisplayed()
         assertFooterReachable()
+    }
+
+    @Test
+    fun russianSensitivitySliderIsVisible() {
+        showScreen()
+        compose.onNodeWithTag("speechSensitivity").performScrollTo().assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.35f) }
+        compose.runOnIdle {
+            assertEquals(0.35f, WakeWordStore.russianThreshold(RuntimeEnvironment.getApplication()), 0.001f)
+        }
     }
 
     @Test

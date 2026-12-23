@@ -78,6 +78,20 @@ public class SettingsTest {
     }
 
     @Test
+    public void russianSensitivityIsIndependentAndSurvivesDirectBoot() {
+        assertEquals(0.50f, WakeWordStore.russianThreshold(context), 0f);
+        WakeWordStore.saveThreshold(context, 0.25f);
+        WakeWordStore.saveRussianThreshold(context, 0.35f);
+        var locked = context.createDeviceProtectedStorageContext();
+        assertEquals(0.35f, WakeWordStore.read(locked).russianThreshold, 0f);
+        assertEquals(0.25f, WakeWordStore.threshold(locked), 0f);
+        WakeWordStore.reset(context);
+        assertEquals(0.35f, WakeWordStore.russianThreshold(locked), 0f);
+        assertThrows(IllegalArgumentException.class, () -> WakeWordStore.saveRussianThreshold(context, Float.NaN));
+        assertThrows(IllegalArgumentException.class, () -> WakeWordStore.saveRussianThreshold(context, 0.1f));
+    }
+
+    @Test
     public void invalidThresholdCannotReachNativeDecoder() {
         assertThrows(IllegalArgumentException.class, () -> WakeWordStore.saveThreshold(context, Float.NaN));
         assertThrows(IllegalArgumentException.class, () -> WakeWordStore.saveThreshold(context, 1.1f));

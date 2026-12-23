@@ -91,4 +91,5 @@
     <string name="russian_phrase_hint">Wake phrase in Russian</string>
     <string name="russian_phrase_help">Choose any Russian phrase, e.g. «Астра, привет». Say it on its own and pause briefly. Longer phrases usually reduce false wakes.</string>
     <string name="russian_too_long">Use up to 100 characters</string>
+    <string name="russian_sensitivity_help">Lower detects quieter or less distinct speech; higher is stricter. The wake phrase must still match exactly. Changing this restarts listening.</string>
 </resources>

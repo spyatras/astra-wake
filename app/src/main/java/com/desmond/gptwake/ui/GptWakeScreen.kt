@@ -164,6 +164,7 @@ private fun ScreenBody(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 WakeWordCard(tokenizer, selection, applyWord, resetWord)
+                SensitivityCard(onRestartListening, selection.language, Modifier.weight(1f))
             }
             Column(
                 Modifier.weight(1f).fillMaxHeight(),
@@ -175,6 +176,7 @@ private fun ScreenBody(
         }
     } else {
         WakeWordCard(tokenizer, selection, applyWord, resetWord)
+        SensitivityCard(onRestartListening, selection.language)
         PermissionsCard(permissions, onRunStep)
         TestModeCard()
     }
@@ -433,7 +435,6 @@ private fun SensitivityCard(
     language: WakeLanguage,
     modifier: Modifier = Modifier,
 ) {
-    if (language == WakeLanguage.RUSSIAN) return
     if (language == WakeLanguage.JAPANESE) {
         SectionCard(stringResource(R.string.japanese_matching_title), modifier = modifier) {
             Hint(stringResource(R.string.japanese_wake_help))
@@ -441,7 +442,11 @@ private fun SensitivityCard(
         return
     }
     val context = LocalContext.current
-    var value by remember { mutableFloatStateOf(WakeWordStore.threshold(context).coerceIn(0.20f, 0.60f)) }
+    val russian = language == WakeLanguage.RUSSIAN
+    val range = if (russian) 0.20f..0.80f else 0.20f..0.60f
+    var value by remember(language) { mutableFloatStateOf(
+        (if (russian) WakeWordStore.russianThreshold(context) else WakeWordStore.threshold(context))
+            .coerceIn(range.start, range.endInclusive)) }
 
     SectionCard(stringResource(R.string.sensitivity_title), modifier = modifier, trailing = {
         Text(
@@ -455,16 +460,19 @@ private fun SensitivityCard(
             value = value,
             onValueChange = { value = it },
             onValueChangeFinished = {
-                KwsEngine.keywordsThreshold = value
-                WakeWordStore.saveThreshold(context, value)
+                if (russian) WakeWordStore.saveRussianThreshold(context, value)
+                else {
+                    KwsEngine.keywordsThreshold = value
+                    WakeWordStore.saveThreshold(context, value)
+                }
                 onCommit()
             },
-            valueRange = 0.20f..0.60f,
-            steps = 7,
-            modifier = Modifier.padding(top = 8.dp),
+            valueRange = range,
+            steps = if (russian) 11 else 7,
+            modifier = Modifier.padding(top = 8.dp).testTag("speechSensitivity"),
         )
         Text(
-            stringResource(R.string.sensitivity_help),
+            stringResource(if (russian) R.string.russian_sensitivity_help else R.string.sensitivity_help),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

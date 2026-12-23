@@ -59,9 +59,12 @@ public final class KwsEngine {
 
     public synchronized void load(AssetManager assets) throws Exception {
         if (selection.language == WakeLanguage.RUSSIAN) {
-            if (russian != null) return;
+            if (russian != null) {
+                russian.updateThreshold(assets, selection.russianThreshold);
+                return;
+            }
             release();
-            russian = RussianWakeEngine.load(assets);
+            russian = RussianWakeEngine.load(assets, selection.russianThreshold);
             return;
         }
         if (russian != null) release();
