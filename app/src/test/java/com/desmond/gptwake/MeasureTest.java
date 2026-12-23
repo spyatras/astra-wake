@@ -89,9 +89,9 @@ public class MeasureTest {
             var record = new JSONObject(Files.readAllLines(file.toPath()).get(0));
             records.put(record.getString("runId"), record);
         }
-        assertEquals("zh-en", records.get("legacy").getString("recognitionLanguage"));
+        assertEquals("ru", records.get("legacy").getString("recognitionLanguage"));
         String legacyHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(WakeWordStore.DEFAULT_LINE.getBytes(StandardCharsets.UTF_8)));
+                .digest(("ru\n" + RussianText.normalize(WakeWordStore.DEFAULT_RUSSIAN_PHRASE)).getBytes(StandardCharsets.UTF_8)));
         assertEquals(legacyHash, records.get("legacy").getString("keywordSha256"));
         assertEquals("ja", records.get("japanese-one").getString("recognitionLanguage"));
         assertNotEquals(records.get("japanese-one").getString("keywordSha256"),

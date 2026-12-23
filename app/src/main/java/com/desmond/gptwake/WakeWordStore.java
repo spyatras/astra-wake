@@ -35,10 +35,11 @@ public final class WakeWordStore {
 
     public static Selection read(Context c) {
         Map<String, ?> values = sp(c).getAll();
-        String language = string(values, "language", "ru");
-        if ("ru".equals(language) || "zh-en".equals(language)) {
-            String phrase = string(values, "phrase", DEFAULT_RUSSIAN_PHRASE);
-            if (!RussianText.valid(phrase)) phrase = DEFAULT_RUSSIAN_PHRASE;
+        String language = string(values, "language", values.containsKey("phrase") ? "zh-en" : "ru");
+        String stored = string(values, "phrase", DEFAULT_RUSSIAN_PHRASE);
+        if ("ru".equals(language) || ("zh-en".equals(language)
+                && (DEFAULT_PHRASE.equalsIgnoreCase(stored) || RussianText.valid(stored)))) {
+            String phrase = RussianText.valid(stored) ? stored : DEFAULT_RUSSIAN_PHRASE;
             return new Selection(WakeLanguage.RUSSIAN, phrase, "", "");
         }
         return new Selection(WakeLanguage.fromId(language),

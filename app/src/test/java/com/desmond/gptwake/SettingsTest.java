@@ -63,8 +63,18 @@ public class SettingsTest {
         assertEquals(0.25f, WakeWordStore.threshold(lockedContext), 0f);
         assertEquals("open sesame", WakeWordStore.phrase(lockedContext));
         WakeWordStore.reset(context);
-        assertEquals(WakeWordStore.DEFAULT_LINE, WakeWordStore.keywordLine(lockedContext));
+        assertEquals("", WakeWordStore.keywordLine(lockedContext));
+        assertEquals("Астра", WakeWordStore.phrase(lockedContext));
         assertEquals(0.25f, WakeWordStore.threshold(lockedContext), 0f);
+    }
+
+    @Test
+    public void russianPhraseSurvivesDirectBoot() {
+        var result = WakeWordTokenizer.convertRussian("Астра, привет");
+        WakeWordStore.save(context, "Астра, привет", WakeLanguage.RUSSIAN, result);
+        var stored = WakeWordStore.read(context.createDeviceProtectedStorageContext());
+        assertEquals(WakeLanguage.RUSSIAN, stored.language);
+        assertEquals("Астра, привет", stored.phrase);
     }
 
     @Test
@@ -86,8 +96,8 @@ public class SettingsTest {
         assertEquals("あす", stored.japaneseReading);
 
         WakeWordStore.reset(context);
-        assertEquals(WakeLanguage.ZH_EN, WakeWordStore.language(locked));
-        assertEquals(WakeWordStore.DEFAULT_LINE, WakeWordStore.read(locked).keywordLine);
+        assertEquals(WakeLanguage.RUSSIAN, WakeWordStore.language(locked));
+        assertEquals("", WakeWordStore.read(locked).keywordLine);
         assertEquals("", WakeWordStore.read(locked).japaneseReading);
     }
 

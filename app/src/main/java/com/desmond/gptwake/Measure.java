@@ -174,7 +174,9 @@ public final class Measure {
 
     private static String keywordHash(WakeWordStore.Selection selection) throws Exception {
         // Preserve historical Chinese/English hashes; Japanese has no KeywordSpotter token line.
-        String identity = selection.language == WakeLanguage.JAPANESE
+        String identity = selection.language == WakeLanguage.RUSSIAN
+                ? selection.language.id + "\n" + RussianText.normalize(selection.phrase)
+                : selection.language == WakeLanguage.JAPANESE
                 ? selection.language.id + "\n" + selection.phrase + "\n" + selection.japaneseReading
                 : selection.keywordLine;
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(
