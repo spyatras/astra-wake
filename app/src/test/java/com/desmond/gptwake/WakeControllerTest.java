@@ -24,6 +24,7 @@ public class WakeControllerTest {
     private MockedStatic<AudioProbe> audio;
     private MockedStatic<AudioStateMonitor> monitor;
     private MockedStatic<GptLauncher> launcher;
+    private MockedStatic<VoiceConfirmedTone> tone;
     private KwsEngine engine;
     private WakeController controller;
     private final List<Runnable> delayed = new ArrayList<>();
@@ -33,6 +34,7 @@ public class WakeControllerTest {
         audio = mockStatic(AudioProbe.class);
         monitor = mockStatic(AudioStateMonitor.class);
         launcher = mockStatic(GptLauncher.class);
+        tone = mockStatic(VoiceConfirmedTone.class);
         audio.when(AudioProbe::isRunning).thenReturn(true);
         engine = mock(KwsEngine.class);
         when(engine.isLoaded()).thenReturn(true);
@@ -53,6 +55,7 @@ public class WakeControllerTest {
     public void tearDown() {
         controller.stop();
         launcher.close();
+        tone.close();
         monitor.close();
         audio.close();
     }
@@ -84,6 +87,22 @@ public class WakeControllerTest {
         delayed.get(delayed.size() - 1).run();
         assertEquals(WakeController.State.CHATGPT_LAUNCHING, controller.state());
         launcher.verify(() -> GptLauncher.launchSystemAssistant(any(), any()), times(1));
+    }
+
+    @Test
+    public void tonePlaysOnlyOnceAfterVoiceConfirmation() {
+        listen();
+        controller.onKeyword("wake");
+        tone.verifyNoInteractions();
+        delayed.get(delayed.size() - 1).run();
+        tone.verifyNoInteractions();
+        monitor.when(AudioStateMonitor::isVoiceConfirmed).thenReturn(true);
+        monitor.when(AudioStateMonitor::isCommunicationMode).thenReturn(true);
+        monitor.when(AudioStateMonitor::hasRealCommunicationCapture).thenReturn(true);
+        controller.onAudioStateChanged("voice started");
+        controller.onAudioStateChanged("second callback");
+        tone.verify(() -> VoiceConfirmedTone.play(any()), times(1));
+        assertEquals(WakeController.State.VOICE_ACTIVE, controller.state());
     }
 
     @Test

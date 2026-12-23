@@ -326,6 +326,7 @@ public final class WakeController implements AudioProbe.WakeListener, AudioState
         L.i("VOICE_CONFIRMED latencyMs=" + (SystemClock.elapsedRealtime() - launchStartedAt));
         set(State.VOICE_ACTIVE);
         voiceEndCandidateSince = 0;
+        VoiceConfirmedTone.play(exec);
     }
 
     // ---------------- audio state callbacks ----------------
