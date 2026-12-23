@@ -121,7 +121,6 @@ public final class AudioProbe {
         final WakeListener captureListener = listener;
         final short[] pcm = new short[FRAME_SAMPLES];
         final float[] frame = new float[FRAME_SAMPLES];
-        final QuietGate gate = new QuietGate(FRAME_SAMPLES);
         final short[] acc = new short[FRAME_SAMPLES];
         int accLen = 0;
 
@@ -214,14 +213,7 @@ public final class AudioProbe {
                 KwsEngine e = engine;
                 if (e != null && e.isLoaded() && FEEDING.get() && !Cfg.micOnly) {
                     long d0 = System.nanoTime();
-                    String hit;
-                    if (e.usesJapanese() || Cfg.evalMode) {
-                        gate.clear();
-                        hit = e.accept(frame, SAMPLE_RATE);
-                    } else {
-                        hit = gate.accept(frame, rms,
-                                samples -> e.accept(samples, SAMPLE_RATE), e::resetAfterSilence);
-                    }
+                    String hit = e.accept(frame, SAMPLE_RATE);
                     double ms = (System.nanoTime() - d0) / 1e6;
                     decodes++;
                     decodeSum += ms;
@@ -236,8 +228,6 @@ public final class AudioProbe {
                         WakeListener l = captureListener;
                         if (l != null) l.onKeyword(hit);
                     }
-                } else {
-                    gate.clear();
                 }
 
                 long now = System.currentTimeMillis();

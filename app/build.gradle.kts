@@ -42,8 +42,8 @@ android {
         applicationId = "com.spyatras.astrawake"
         minSdk = 32
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0-astra"
+        versionCode = 2
+        versionName = "1.0.1-astra"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"

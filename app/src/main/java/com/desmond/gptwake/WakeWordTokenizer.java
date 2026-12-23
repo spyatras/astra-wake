@@ -148,7 +148,7 @@ public final class WakeWordTokenizer {
             for (String token : phones.split(" ")) {
                 if (!valid.contains(token)) return Result.fail(Err.UNSUPPORTED_PHONE, token);
             }
-            return new Result(true, phones, phones, WakeWordStore.DEFAULT_LINE,
+            return new Result(true, phones, phones, WakeWordStore.RUSSIAN_LINE,
                     Err.NONE, null, 4);
         }
 

@@ -26,6 +26,14 @@ public class WakeWordTokenizerTest {
     }
 
     @Test
+    public void experimentalRussianPhraseKeepsItsOwnTokenSequence() {
+        var result = tokenizer.convert("Привет, Астра");
+        assertTrue(result.ok);
+        assertEquals(WakeWordStore.RUSSIAN_LINE, result.keywordLine);
+        assertNotEquals(WakeWordStore.DEFAULT_LINE, result.keywordLine);
+    }
+
+    @Test
     public void adjacentEnglishAndChineseAreBothConverted() {
         var result = tokenizer.convert("open芝麻");
         assertTrue(result.ok);

@@ -58,7 +58,7 @@ public class KwsEngineTest {
         assertEquals("OW1 P AH0 N :1.5 #0.4 @open", Spotter.keywords);
         KwsEngine.customKeywordLine = null;
         engine.newStream();
-        assertEquals("P R IH0 V EH1 T AE1 S T R AH0 :1.5 #0.4 @Privet_Astra", Spotter.keywords);
+        assertEquals("AE1 S T R AH0 :1.5 #0.4 @Astra", Spotter.keywords);
     }
 
     @Test

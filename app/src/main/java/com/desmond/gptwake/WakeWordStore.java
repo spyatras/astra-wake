@@ -7,9 +7,10 @@ import java.util.Map;
 /** Persisted wake phrase, kept in device-protected storage so it survives Direct Boot. */
 public final class WakeWordStore {
 
-    public static final String DEFAULT_PHRASE = "Привет, Астра";
-    /** Approximate Russian pronunciation using supported CMU-style model phones. */
-    public static final String DEFAULT_LINE = "P R IH0 V EH1 T AE1 S T R AH0 @Privet_Astra";
+    public static final String DEFAULT_PHRASE = "Astra";
+    /** Baseline English keyword, already used in the original app on this device. */
+    public static final String DEFAULT_LINE = "AE1 S T R AH0 @Astra";
+    public static final String RUSSIAN_LINE = "P R IH0 V EH1 T AE1 S T R AH0 @Privet_Astra";
 
     private static SharedPreferences sp(Context c) {
         return c.createDeviceProtectedStorageContext()

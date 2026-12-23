@@ -13,7 +13,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.desmond.gptwake.AudioProbe
 import com.desmond.gptwake.Cfg
+import com.desmond.gptwake.KwsEngine
 import com.desmond.gptwake.L
+import java.util.Locale
 import com.desmond.gptwake.WakeController
 import com.desmond.gptwake.WakeService
 import kotlinx.coroutines.delay
@@ -151,6 +153,8 @@ fun rememberMicLevel(active: Boolean): State<Float> {
 
 /** The tail of the in-memory log, minus the periodic instrumentation lines. */
 private fun recentEvents(limit: Int = 40): List<String> =
+    listOf(String.format(Locale.ROOT, "RMS %.0f IN %d DEC %d", AudioProbe.lastRms(),
+        KwsEngine.acceptCalls.get(), KwsEngine.decodeCalls.get())) +
     L.dump().lineSequence()
         .filter { it.isNotEmpty() }
         .filterNot { "KWS_STATS" in it || "JA_ASR_STATS" in it || "CONFIGS" in it || "POWER" in it }
